@@ -28,16 +28,17 @@ void write_mem(CPU *cpu, uint64_t addr, unsigned size, uint64_t value)
         cpu->memory[addr + i] = (uint8_t)(value >> (8 * i));
 }
 
+/* 汇报后小结：ifun 选择条件，这里读取已有条件码，返回 1 表示成立，返回 0 表示不成立。 */
 int check_cond(const CPU *cpu, int ifun)
 {
     switch (ifun) {
-    case 0: return 1;
-    case 1: return (cpu->sf ^ cpu->of) || cpu->zf;
-    case 2: return cpu->sf ^ cpu->of;
-    case 3: return cpu->zf;
-    case 4: return !cpu->zf;
-    case 5: return !(cpu->sf ^ cpu->of);
-    case 6: return !(cpu->sf ^ cpu->of) && !cpu->zf;
+    case 0: return 1;  /* 无条件：jmp 和 rrmovq 总是成立。 */
+    case 1: return (cpu->sf ^ cpu->of) || cpu->zf;  /* 小于或等于：小于成立，或者结果为零。 */
+    case 2: return cpu->sf ^ cpu->of;  /* 小于：用 OF 修正溢出对符号位 SF 的影响。 */
+    case 3: return cpu->zf;  /* 等于：ZF 为 1。 */
+    case 4: return !cpu->zf;  /* 不等于：asum.yo 中的 jne 在剩余个数减到零时不再跳转。 */
+    case 5: return !(cpu->sf ^ cpu->of);  /* 大于或等于：有符号比较中的“小于”条件为假。 */
+    case 6: return !(cpu->sf ^ cpu->of) && !cpu->zf;  /* 大于：既不小于，也不等于。 */
     default: return 0;
     }
 }
